@@ -128,3 +128,68 @@ def test_web_page(monkeypatch):
     assert "Read-only" in c.get("/").text
     r = c.get("/check", params={"in_mint": SOL, "out_mint": USDC, "amount": "1"})
     assert "BLOCK" in r.text and "<details>" in r.text
+
+
+JUP = "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN"
+BAD_MINTS = ["../simple/price?ids=bitcoin", "abc/def", "", "A" * 45, SOL[:-1] + "0", SOL[:-1] + "/", "1" * 33]
+
+
+def test_valid_mints_pass():
+    from swapguard.validate import validate_mint
+    for m in (JUP, USDC, SOL):
+        assert validate_mint(m) == m
+
+
+@pytest.mark.parametrize("bad", BAD_MINTS)
+def test_bad_mint_rejected_without_http(bad, capsys):
+    calls = []
+    http = make_http()
+    inner = http.client
+    http.client = type("C", (), {"request": lambda self, *a, **k: calls.append(a) or inner.request(*a, **k)})()
+    with pytest.raises(ValueError):
+        check(bad, USDC, "1", http=http)
+    with pytest.raises(ValueError):
+        check(SOL, bad, "1", http=http)
+    assert main([bad, USDC, "1"], http=http) == 2
+    assert "error:" in capsys.readouterr().err
+    assert calls == []
+
+
+def test_web_rejects_bad_mint_400(monkeypatch):
+    from fastapi.testclient import TestClient
+    import swapguard.web as web
+    r = TestClient(web.app).get("/check", params={"in_mint": "../x", "out_mint": USDC, "amount": "1"})
+    assert r.status_code == 400
+
+
+def test_rpc_url_secret_never_leaks(monkeypatch, tmp_path, capsys):
+    from fastapi.testclient import TestClient
+    import swapguard.web as web
+    monkeypatch.setenv("SOLANA_RPC_URL", "https://user:pw@example.com/SECRETPATH/?api-key=SECRETQ")
+    monkeypatch.setenv("COINGECKO_API_KEY", "cgkey")
+
+    def run(i, o, a):
+        http = make_http()
+        http.cache_dir = tmp_path
+        return check(i, o, a, http=http)
+
+    monkeypatch.setattr(web, "check", run)
+    assert main([SOL, USDC, "1", "--json"], http=_cached(tmp_path)) == 0
+    cli_out = capsys.readouterr().out
+    from swapguard.http import SolanaRpc
+    from swapguard.sources import fetch_mint
+    ep = fetch_mint(SolanaRpc(_cached(tmp_path)), SOL).source.endpoint
+    assert ep == f"solana-rpc getAccountInfo {SOL}"
+    html = TestClient(web.app).get("/check", params={"in_mint": SOL, "out_mint": USDC, "amount": "1"}).text
+    out = cli_out + ep + json.dumps(run(SOL, USDC, "1").to_dict()) + html
+    files = list(tmp_path.rglob("*"))
+    assert any(f.is_file() for f in files)
+    out += "".join(f.read_text() for f in files if f.is_file())
+    for s in ("SECRETPATH", "SECRETQ", "pw@", "example.com"):
+        assert s not in out
+
+
+def _cached(tmp_path):
+    http = make_http()
+    http.cache_dir = tmp_path
+    return http

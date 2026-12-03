@@ -7,6 +7,7 @@ from fastapi import FastAPI
 from fastapi.responses import HTMLResponse
 
 from .cli import check
+from .validate import InvalidMint
 
 app = FastAPI(title="SwapGuard")
 SOL = "So11111111111111111111111111111111111111112"
@@ -50,6 +51,9 @@ def index() -> str:
 def do_check(in_mint: str, out_mint: str, amount: str) -> str:
     try:
         body = card(check(in_mint.strip(), out_mint.strip(), amount.strip()))
+    except InvalidMint as e:
+        return HTMLResponse(page(f"<p style='color:#cf222e'>Error: {escape(str(e))}</p>", in_mint, out_mint, amount),
+                            status_code=400)
     except (ValueError, ArithmeticError) as e:
         body = f"<p style='color:#cf222e'>Error: {escape(str(e))}</p>"
     return page(body, in_mint, out_mint, amount)

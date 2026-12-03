@@ -9,11 +9,14 @@ from pathlib import Path
 from .http import CoinGecko, Http, SolanaRpc
 from .rules import Thresholds, Verdict, evaluate
 from .sources import gather
+from .validate import validate_mint
 from decimal import Decimal
 
 
 def check(in_mint: str, out_mint: str, amount: str, th: Thresholds | None = None,
           http: Http | None = None) -> Verdict:
+    validate_mint(in_mint)
+    validate_mint(out_mint)
     http = http or Http(cache_dir=os.environ.get("SWAPGUARD_CACHE_DIR"))
     return evaluate(gather(http, CoinGecko(http), SolanaRpc(http), in_mint, out_mint, amount), th)
 

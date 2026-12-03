@@ -5,7 +5,10 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Any
 
+from urllib.parse import quote
+
 from .http import JUP_QUOTE, CG_BASE, CoinGecko, Http, Resp, SolanaRpc
+from .validate import validate_mint
 
 
 @dataclass
@@ -57,7 +60,7 @@ def _src(endpoint: str, r: Resp) -> Source:
 
 def fetch_mint(rpc: SolanaRpc, mint: str) -> MintInfo:
     r = rpc.call("getAccountInfo", [mint, {"encoding": "jsonParsed"}])
-    info = MintInfo(mint, source=_src(f"{rpc.url.split('?')[0]} getAccountInfo {mint}", r))
+    info = MintInfo(mint, source=_src(f"solana-rpc getAccountInfo {mint}", r))
     if not r.ok:
         return info
     try:
@@ -119,7 +122,7 @@ def fetch_liquidity(cg: CoinGecko, mint: str):
     """Onchain endpoint; only attempted when a CoinGecko key is configured."""
     if not cg.api_key:
         return None, None
-    ep = f"/onchain/networks/solana/tokens/{mint}"
+    ep = f"/onchain/networks/solana/tokens/{quote(validate_mint(mint), safe='')}"
     r = cg.get(ep)
     src = _src(f"GET {CG_BASE}{ep}", r)
     try:
@@ -141,6 +144,8 @@ def to_base_units(amount: str, decimals: int) -> int:
 
 
 def gather(http: Http, cg: CoinGecko, rpc: SolanaRpc, in_mint: str, out_mint: str, amount: str) -> Facts:
+    validate_mint(in_mint)
+    validate_mint(out_mint)
     f = Facts(in_mint, out_mint)
     for m in (in_mint, out_mint):
         f.mints[m] = fetch_mint(rpc, m)
