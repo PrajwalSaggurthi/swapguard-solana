@@ -6,6 +6,13 @@ from decimal import Decimal
 
 from .sources import Facts, Source
 
+# Verified against CoinGecko /coins/{usd-coin,tether} platforms.solana on 2026-12-03.
+ISSUER_STABLECOINS = {
+    "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v": "USDC",
+    "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB": "USDT",
+}
+STABLE_NOTE = "issuer-controlled stablecoin: freeze/mint authority expected"
+
 LEVELS = {"INFO": 0, "WARN": 1, "BLOCK": 2}
 
 
@@ -69,12 +76,15 @@ def evaluate(f: Facts, t: Thresholds | None = None) -> Verdict:
             rs.append(Reason("onchain_missing", "WARN",
                              f"Could not read {label} mint on-chain; decimals unknown.", mi.source))
     if out_info.decimals is not None:
+        stable = f.out_mint in ISSUER_STABLECOINS
         if out_info.freeze_authority:
-            rs.append(Reason("freeze_authority", "WARN",
+            rs.append(Reason("freeze_authority", "INFO" if stable else "WARN",
+                             f"{STABLE_NOTE} (freeze authority {out_info.freeze_authority})." if stable else
                              f"Output token has a freeze authority ({out_info.freeze_authority}); "
                              "it can freeze your balance.", out_info.source))
         if out_info.mint_authority:
             rs.append(Reason("mint_authority", "INFO",
+                             f"{STABLE_NOTE} (mint authority {out_info.mint_authority})." if stable else
                              f"Output token supply can still be minted by {out_info.mint_authority}.",
                              out_info.source))
         if out_info.transfer_fee_bps:

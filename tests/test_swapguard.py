@@ -54,7 +54,15 @@ def test_price_impact():
     assert rules(check(SOL, USDC, "1", http=make_http(impact="0.06")))["price_impact"] == "BLOCK"
 
 
-def test_freeze_authority_warns():
+def test_freeze_authority_stablecoin_is_info():
+    v = check(SOL, USDC, "1", http=make_http(usdc_acct=mint_acct(6, freeze="Frz1", mint_auth="M1")))
+    assert v.verdict == "ALLOW" and rules(v)["freeze_authority"] == "INFO"
+    assert "issuer-controlled stablecoin: freeze/mint authority expected" in v.reasons[0].message
+
+
+def test_freeze_authority_other_token_warns(monkeypatch):
+    import swapguard.rules as R
+    monkeypatch.setattr(R, "ISSUER_STABLECOINS", {})
     v = check(SOL, USDC, "1", http=make_http(usdc_acct=mint_acct(6, freeze="Frz1")))
     assert v.verdict == "WARN" and rules(v)["freeze_authority"] == "WARN"
 

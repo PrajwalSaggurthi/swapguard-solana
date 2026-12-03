@@ -22,7 +22,7 @@ Give it an input mint, an output mint and an amount. It returns **ALLOW / WARN /
 | Quote vs CoinGecko fair price (decimal-aware, absolute %) | >= 1% | >= 3% |
 | Jupiter price impact | >= 1% | >= 5% |
 | Token-2022 transfer fee on output | > 0 bps | >= 500 bps |
-| Freeze authority on output token | always WARN | - |
+| Freeze authority on output token | WARN (INFO for allow-listed USDC and USDT) | - |
 | Reference price missing, stale (> 900 s) or without timestamp | WARN | - |
 | Jupiter quote or RPC data missing | WARN | - |
 | Output pool liquidity < $50k (needs CG key) | WARN | - |
@@ -46,4 +46,4 @@ Environment: `COINGECKO_API_KEY` (optional, sent as `x-cg-demo-api-key`), `SOLAN
 
 - Built with AI assistance (allowed by the hackathon rules). Tests use a mocked HTTP transport; no network.
 - Jupiter's keyless `lite-api` endpoint was working on 2026-12-03; if it requires a key later, the quote shows as unavailable and the verdict is WARN.
-- Many legitimate tokens (including USDC) have a freeze authority, so they will show WARN by design.
+- USDC and USDT (mints verified via CoinGecko `/coins/{id}` platforms) are on a small issuer-stablecoin allow-list: freeze/mint authority is INFO for them, WARN for every other token.
