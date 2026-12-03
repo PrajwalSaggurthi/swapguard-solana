@@ -6,6 +6,18 @@ Give it an input mint, an output mint and an amount. It returns **ALLOW / WARN /
 
 **Read-only.** SwapGuard never signs or sends a transaction and never asks for a wallet or private key. It only fetches quotes and reads public data.
 
+## Try it in 60 seconds
+
+```bash
+git clone https://github.com/PrajwalSaggurthi/swapguard-solana.git && cd swapguard-solana
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+export COINGECKO_API_KEY=your_key COINGECKO_API_PLAN=pro   # plan: pro or demo; SOLANA_RPC_URL optional
+.venv/bin/python -m swapguard So11111111111111111111111111111111111111112 EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm 1   # 1 SOL -> WIF
+.venv/bin/uvicorn swapguard.web:app                                                                                           # web page: http://127.0.0.1:8000
+```
+
+Demo script: [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md).
+
 ## Data sources
 
 | Source | Used for |
