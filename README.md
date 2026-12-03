@@ -40,7 +40,17 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 
 Amount is in human units of the input token (1 = 1 SOL). Exit codes: 0 ALLOW, 1 WARN, 3 BLOCK, 2 bad input.
 
-Environment: `COINGECKO_API_KEY` (optional, sent as `x-cg-demo-api-key`), `SOLANA_RPC_URL` (default public mainnet), `SWAPGUARD_CACHE_DIR` (optional disk cache for development). Keys are never printed or cached. 429 responses are retried with backoff.
+Environment: See Configuration. Also `SWAPGUARD_CACHE_DIR` (optional disk cache for development). Keys are never printed or cached. 429 responses are retried with backoff.
+
+## Configuration
+
+Read from environment variables only (never printed, logged or cached; the key is sent as a header and is not part of any URL, evidence record or cache file):
+
+| variable | meaning |
+|---|---|
+| `COINGECKO_API_KEY` | CoinGecko API key (optional; needed for on-chain endpoints) |
+| `COINGECKO_API_PLAN` | `pro` or `demo` (default `demo`). `pro` uses `https://pro-api.coingecko.com/api/v3` with header `x-cg-pro-api-key`; `demo` uses `https://api.coingecko.com/api/v3` with `x-cg-demo-api-key` |
+| `SOLANA_RPC_URL` | Solana JSON-RPC endpoint (default: public mainnet-beta) |
 
 ## Notes
 

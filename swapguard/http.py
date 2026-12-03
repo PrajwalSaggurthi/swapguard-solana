@@ -16,6 +16,7 @@ from typing import Any, Callable
 import httpx
 
 CG_BASE = "https://api.coingecko.com/api/v3"
+CG_PRO_BASE = "https://pro-api.coingecko.com/api/v3"
 DEFAULT_RPC = "https://api.mainnet-beta.solana.com"
 JUP_QUOTE = "https://lite-api.jup.ag/swap/v1/quote"
 
@@ -86,13 +87,23 @@ class Http:
 
 
 class CoinGecko:
-    def __init__(self, http: Http, api_key: str | None = None) -> None:
+    """CoinGecko client. Plan comes from COINGECKO_API_PLAN (pro|demo, default demo).
+
+    The key is held in memory only; it is sent as a header and never put in URLs,
+    params, evidence or the disk cache.
+    """
+
+    def __init__(self, http: Http, api_key: str | None = None, plan: str | None = None) -> None:
         self.http = http
         self.api_key = api_key if api_key is not None else os.environ.get("COINGECKO_API_KEY")
+        plan = plan if plan is not None else os.environ.get("COINGECKO_API_PLAN", "")
+        self.pro = plan.strip().lower() == "pro"
+        self.base = CG_PRO_BASE if self.pro else CG_BASE
 
     def get(self, path: str, params: dict | None = None) -> Resp:
-        headers = {"x-cg-demo-api-key": self.api_key} if self.api_key else None
-        return self.http.request("GET", CG_BASE + path, params=params, headers=headers)
+        name = "x-cg-pro-api-key" if self.pro else "x-cg-demo-api-key"
+        headers = {name: self.api_key} if self.api_key else None
+        return self.http.request("GET", self.base + path, params=params, headers=headers)
 
 
 class SolanaRpc:

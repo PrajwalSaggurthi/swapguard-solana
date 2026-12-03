@@ -7,7 +7,7 @@ from typing import Any
 
 from urllib.parse import quote
 
-from .http import JUP_QUOTE, CG_BASE, CoinGecko, Http, Resp, SolanaRpc
+from .http import JUP_QUOTE, CoinGecko, Http, Resp, SolanaRpc
 from .validate import validate_mint
 
 
@@ -105,7 +105,7 @@ def fetch_prices(cg: CoinGecko, mints: list[str]):
     srcs: list[Source] = []
     for m in mints:
         r = cg.get(ep, {"contract_addresses": m, "vs_currencies": "usd", "include_last_updated_at": "true"})
-        srcs.append(_src(f"GET {CG_BASE}{ep}?contract_addresses={m}&vs_currencies=usd", r))
+        srcs.append(_src(f"GET {cg.base}{ep}?contract_addresses={m}&vs_currencies=usd", r))
         if r.ok and isinstance(r.body, dict):
             row = r.body.get(m) or r.body.get(m.lower())
             if isinstance(row, dict) and row.get("usd") is not None:
@@ -124,7 +124,7 @@ def fetch_liquidity(cg: CoinGecko, mint: str):
         return None, None
     ep = f"/onchain/networks/solana/tokens/{quote(validate_mint(mint), safe='')}"
     r = cg.get(ep)
-    src = _src(f"GET {CG_BASE}{ep}", r)
+    src = _src(f"GET {cg.base}{ep}", r)
     try:
         attrs = r.body["data"]["attributes"]
         v = attrs.get("total_reserve_in_usd")
