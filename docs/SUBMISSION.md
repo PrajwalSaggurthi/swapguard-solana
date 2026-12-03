@@ -29,6 +29,6 @@ It only reads quotes and public accounts. It never calls Jupiter `/swap`, never 
 - A missing token returns an empty object rather than an error, which we turn into a WARN. `last_updated_at` made staleness checks easy.
 
 ## Links
-- GitHub: <GitHub link>
+- GitHub: https://github.com/PrajwalSaggurthi/swapguard-solana
 - Demo video: <video link>
 - X handle: <X handle>
