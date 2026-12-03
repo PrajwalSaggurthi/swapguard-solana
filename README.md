@@ -1,0 +1,49 @@
+# SwapGuard
+
+A pre-trade check for Solana swaps, built for the CoinGecko x Superteam "Long Tail" hackathon (Trading & Financial Markets).
+
+Give it an input mint, an output mint and an amount. It returns **ALLOW / WARN / BLOCK**, and every reason carries a receipt: the endpoint, `fetched_at`, and a raw excerpt of the response.
+
+**Read-only.** SwapGuard never signs or sends a transaction and never asks for a wallet or private key. It only fetches quotes and reads public data.
+
+## Data sources
+
+| Source | Used for |
+|---|---|
+| **CoinGecko API** `GET /simple/token_price/solana?contract_addresses=...&vs_currencies=usd&include_last_updated_at=true` | Fair USD reference price and its age for both tokens. One call per mint (the keyless tier allows 1 address per call). |
+| **CoinGecko API** `GET /onchain/networks/solana/tokens/{mint}` | Pool liquidity of the output token. Only called when `COINGECKO_API_KEY` is set. |
+| **Solana JSON-RPC** `getAccountInfo` (jsonParsed) on each mint | Decimals, mint authority, freeze authority, Token-2022 `transferFeeConfig` extension. |
+| **Jupiter** `GET https://lite-api.jup.ag/swap/v1/quote` | Expected out amount, price impact, route. Quote only; no `/swap` call is ever made. |
+
+## Rules
+
+| Rule | WARN | BLOCK |
+|---|---|---|
+| Quote vs CoinGecko fair price (decimal-aware, absolute %) | >= 1% | >= 3% |
+| Jupiter price impact | >= 1% | >= 5% |
+| Token-2022 transfer fee on output | > 0 bps | >= 500 bps |
+| Freeze authority on output token | always WARN | - |
+| Reference price missing, stale (> 900 s) or without timestamp | WARN | - |
+| Jupiter quote or RPC data missing | WARN | - |
+| Output pool liquidity < $50k (needs CG key) | WARN | - |
+
+Missing data is never a silent ALLOW. Mint authority is shown as INFO. Deviation thresholds are flags on the CLI (`--warn-dev`, `--block-dev`) and the `Thresholds` dataclass in `swapguard/rules.py`.
+
+## Run
+
+```
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+.venv/bin/python -m swapguard So11111111111111111111111111111111111111112 EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v 1 [--json]
+.venv/bin/uvicorn swapguard.web:app      # form page at http://127.0.0.1:8000
+.venv/bin/python -m pytest
+```
+
+Amount is in human units of the input token (1 = 1 SOL). Exit codes: 0 ALLOW, 1 WARN, 3 BLOCK, 2 bad input.
+
+Environment: `COINGECKO_API_KEY` (optional, sent as `x-cg-demo-api-key`), `SOLANA_RPC_URL` (default public mainnet), `SWAPGUARD_CACHE_DIR` (optional disk cache for development). Keys are never printed or cached. 429 responses are retried with backoff.
+
+## Notes
+
+- Built with AI assistance (allowed by the hackathon rules). Tests use a mocked HTTP transport; no network.
+- Jupiter's keyless `lite-api` endpoint was working on 2026-12-03; if it requires a key later, the quote shows as unavailable and the verdict is WARN.
+- Many legitimate tokens (including USDC) have a freeze authority, so they will show WARN by design.
